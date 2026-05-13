@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Fire Dispatch — Automated CAD</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">FD</span>
+      <div>
+        <div class="brand-title">Fire Dispatch</div>
+        <div class="brand-sub">Automated Computer-Aided Dispatch</div>
+      </div>
+    </div>
+
+    <nav class="tabs">
+      <button class="tab active" data-tab="dashboard">Dashboard</button>
+      <button class="tab" data-tab="natures">Call Natures</button>
+      <button class="tab" data-tab="units">Units</button>
+      <button class="tab" data-tab="history">History</button>
+      <button class="tab" data-tab="settings">Settings</button>
+    </nav>
+
+    <div class="clock-area">
+      <div id="status-led" class="led ok" title="Realtime"></div>
+      <div id="clock" class="clock">--:--:--</div>
+    </div>
+  </header>
+
+  <main>
+    <!-- DASHBOARD -->
+    <section id="tab-dashboard" class="tab-panel active">
+      <div class="toolbar">
+        <button id="btn-generate" class="btn primary">Generate Call Now</button>
+        <label class="auto-toggle">
+          <input type="checkbox" id="toggle-auto" />
+          <span>Auto-generate calls</span>
+        </label>
+        <div class="spacer"></div>
+        <div class="stat"><span class="stat-num" id="stat-active">0</span><span class="stat-label">Active</span></div>
+        <div class="stat"><span class="stat-num" id="stat-units-avail">0</span><span class="stat-label">Available</span></div>
+        <div class="stat"><span class="stat-num" id="stat-units-busy">0</span><span class="stat-label">Dispatched</span></div>
+      </div>
+
+      <div class="grid">
+        <div class="card calls-card">
+          <div class="card-head">
+            <h2>Active Calls</h2>
+            <span class="hint">Click a call for details</span>
+          </div>
+          <div id="calls-list" class="calls-list"></div>
+        </div>
+
+        <div class="card units-card">
+          <div class="card-head"><h2>Units</h2></div>
+          <div id="units-grid" class="units-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- NATURES -->
+    <section id="tab-natures" class="tab-panel">
+      <div class="card">
+        <div class="card-head">
+          <h2>Call Natures</h2>
+          <button id="btn-add-nature" class="btn primary">+ Add Nature</button>
+        </div>
+        <div class="filters">
+          <input id="nature-search" type="search" placeholder="Search by code or name…" />
+          <select id="nature-filter-cat">
+            <option value="">All categories</option>
+            <option value="EMS">EMS</option>
+            <option value="LEO">LEO</option>
+            <option value="FIRE">FIRE</option>
+          </select>
+        </div>
+        <table class="data-table" id="natures-table">
+          <thead><tr>
+            <th>Code</th><th>Name</th><th>Category</th>
+            <th>Priority</th><th>Units</th><th>Active</th><th></th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- UNITS -->
+    <section id="tab-units" class="tab-panel">
+      <div class="card">
+        <div class="card-head">
+          <h2>Units</h2>
+          <button id="btn-add-unit" class="btn primary">+ Add Unit</button>
+        </div>
+        <table class="data-table" id="units-table">
+          <thead><tr>
+            <th>Callsign</th><th>Type</th><th>Status</th><th>Assigned Call</th><th></th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- HISTORY -->
+    <section id="tab-history" class="tab-panel">
+      <div class="card">
+        <div class="card-head"><h2>Call History</h2></div>
+        <table class="data-table" id="history-table">
+          <thead><tr>
+            <th>#</th><th>Nature</th><th>Location</th>
+            <th>Units</th><th>Created</th><th>Closed</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section id="tab-settings" class="tab-panel">
+      <div class="card">
+        <div class="card-head"><h2>Settings</h2></div>
+        <div class="settings-grid">
+          <label>
+            <span>Auto-generate calls</span>
+            <select id="set-auto-enabled">
+              <option value="1">Enabled</option>
+              <option value="0">Disabled</option>
+            </select>
+          </label>
+          <label>
+            <span>Min seconds between calls</span>
+            <input type="number" id="set-auto-min" min="5" />
+          </label>
+          <label>
+            <span>Max seconds between calls</span>
+            <input type="number" id="set-auto-max" min="5" />
+          </label>
+          <label>
+            <span>Auto-assign units</span>
+            <select id="set-auto-assign">
+              <option value="1">Enabled</option>
+              <option value="0">Disabled</option>
+            </select>
+          </label>
+          <label>
+            <span>Auto-close stale calls after (s)</span>
+            <input type="number" id="set-auto-clear" min="0" />
+            <em class="muted">0 disables</em>
+          </label>
+        </div>
+        <div class="row-actions">
+          <button id="btn-save-settings" class="btn primary">Save Settings</button>
+          <span id="settings-saved" class="muted"></span>
+        </div>
+
+        <hr />
+        <h3>FiveM Integration</h3>
+        <p class="muted">Trigger calls from your FiveM resource using:</p>
+        <pre class="code">POST <span id="api-base"></span>/api/calls
+Content-Type: application/json
+
+{
+  "nature_code": "FIRE-STR-R",
+  "location": "1234 Grove St, Davis",
+  "caller": "John Doe",
+  "notes": "Heavy smoke visible from second floor"
+}</pre>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal -->
+  <div id="modal" class="modal hidden">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="modal-title">Title</h3>
+        <button class="icon-btn" id="modal-close">&times;</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast-stack" class="toast-stack"></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>
